@@ -85,6 +85,10 @@ public class Booking
     {
         switch (Status)
         {
+            case BookingStatus.Confirmed:
+                Status = BookingStatus.CancellationPending;
+                CancellationRequestedAt = new DateTimeOffset(currentDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+                break;
             case BookingStatus.AwaitConfirmation:
                 // Бронирование ещё не подтверждено Catalog Service —
                 // отменяем немедленно, откат не нужен
@@ -99,8 +103,23 @@ public class Booking
     }
 
     // TODO: Task 01 — завершить отмену: CancellationPending → Cancelled
-    public void CompleteCancellation() => throw new NotImplementedException();
+    public void CompleteCancellation()
+    {
+        if (Status != BookingStatus.CancellationPending)
+        {
+            throw new BusinessException("Некорректный статус для подтверждения отмены");
+        }
+        Status = BookingStatus.Cancelled;
+    }
 
     // TODO: Task 01 — откатить отмену: CancellationPending → Confirmed (при ошибке DLQ)
-    public void RollbackCancellation() => throw new NotImplementedException();
+    public void RollbackCancellation()
+    {
+        if (Status != BookingStatus.CancellationPending)
+        {
+            return;
+        }
+        Status = BookingStatus.Confirmed;
+        CancellationRequestedAt = null;
+    }
 }
